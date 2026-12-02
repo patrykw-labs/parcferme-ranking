@@ -2,6 +2,12 @@
 
 Format: każda wersja to nagłówek `## vX.Y.Z (RRRR-MM-DD) — tytuł`. Workflow „Wydanie” (`.github/workflows/release.yml`) po wypchnięciu na `main` nowej wersji (bez tagu) sam zakłada tag i tworzy wydanie na GitHubie z treścią sekcji tej wersji.
 
+## v1.4.3 (2026-12-02) — Forma i rekord wygranych
+
+### Poprawki
+- **Forma:** przycisk „Pokaż TOP 50” rozwija listę do miejsc 50 (z remisami), a „Zwiń” wraca do 10. Wcześniej tabela miała tylko 10 osób i przycisk nic nie robił. Jeśli jesteś poza pierwszą dziesiątką, Twój wiersz widać pod „⋯” także po zwinięciu.
+- **Rekord „Najwięcej wygranych rund”** ma czytelny opis: „(z 4 rund z pełnymi danymi) — 1 wygrana” zamiast samego „1 z 4”.
+
 ## v1.4.2 (2026-11-27) — Historia gracza na telefonie
 
 ### Poprawki
