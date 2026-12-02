@@ -1097,7 +1097,7 @@ function psRenderSeasons(key) {
 }
 
 // forma: suma punktów z ostatnich FORM_N rund (tylko osoby z danymi ze wszystkich tych rund)
-var FORM_N = 3, FORM_TOP = 10;
+var FORM_N = 3, FORM_TOP = 10, FORM_MORE = 50; // na starcie 10 wierszy, po „Pokaż TOP 50” — miejsca do 50 (z remisami)
 function psRenderForm(order) {
   var sec = document.getElementById('form-sec'), n = state.rounds.length, R = state.rounds;
   if (n < FORM_N + 1) { sec.style.display = 'none'; return; }
@@ -1117,14 +1117,21 @@ function psRenderForm(order) {
   // miejsce w formie z remisami (ta sama suma = to samo miejsce)
   var place = [], prev = null;
   rows.forEach(function(r, i) { place[i] = prev !== null && rows[i - 1].sum === r.sum ? place[i - 1] : i + 1; prev = r.sum; });
-  var line = function(r, i) {
-    return '<tr class="' + (psIsMe(r.k) ? 'me ' : '') + (place[i] <= 3 ? 'f' + place[i] : '') + '"><td class="fr">' + place[i] + '</td><td class="nm-c" data-k="' + psEsc(r.k) + '"><button type="button" class="lnk" data-k="' + psEsc(r.k) + '">' + psEsc(psName(r.k)) + '</button></td>' +
+  var line = function(r, i, extra) {
+    return '<tr class="' + (psIsMe(r.k) ? 'me ' : '') + (extra ? 'xtra ' : '') + (place[i] <= 3 ? 'f' + place[i] : '') + '"><td class="fr">' + place[i] + '</td><td class="nm-c" data-k="' + psEsc(r.k) + '"><button type="button" class="lnk" data-k="' + psEsc(r.k) + '">' + psEsc(psName(r.k)) + '</button></td>' +
       r.ds.map(function(d) { return '<td class="rd"><span class="' + (d > 0 ? 'd' : 'd0') + '">' + psSigned(d) + '</span></td>'; }).join('') +
       '<td class="sum">' + r.sum + '</td><td>P' + psPlace(R[n - 1], state.participants[r.k][R[n - 1]]).txt + '</td></tr>';
   };
-  var body = rows.slice(0, FORM_TOP).map(line).join('');
+  var all = rows.filter(function(r, i) { return place[i] <= FORM_MORE; }).length;
+  var body = rows.slice(0, all).map(function(r, i) { return line(r, i, i >= FORM_TOP); }).join('');
   var mi = rows.findIndex(function(r) { return psIsMe(r.k); });
-  if (mi >= FORM_TOP) body += '<tr class="gap"><td colspan="' + (FORM_N + 4) + '">⋯</td></tr>' + line(rows[mi], mi);
+  // Twój wiersz poza listą: zawsze widoczny pod „⋯”; gdy jest w TOP 50, ale za pierwszą dziesiątką — także przed rozwinięciem
+  if (mi >= all) body += '<tr class="gap"><td colspan="' + (FORM_N + 4) + '">⋯</td></tr>' + line(rows[mi], mi);
+  else if (mi >= FORM_TOP) body += '<tr class="gap only-short"><td colspan="' + (FORM_N + 4) + '">⋯</td></tr>' + line(rows[mi], mi).replace('<tr class="me ', '<tr class="me only-short ');
+  var more = document.querySelector('#form-sec .more');
+  more.hidden = all <= FORM_TOP;
+  more.dataset.t = 'Pokaż TOP ' + FORM_MORE + ' (' + all + ')';
+  if (!document.getElementById('form-sec').classList.contains('all')) more.textContent = more.dataset.t;
   document.getElementById('form-table').innerHTML = '<thead><tr><th class="fr">#</th><th class="nm-c">Uczestnik</th>' +
     idx.map(function(i) { return '<th class="rd">' + psRoundLabel(R[i]) + '</th>'; }).join('') + '<th>Suma ' + FORM_N + ' rund</th><th>Ogólnie</th></tr></thead><tbody>' + body + '</tbody>';
   // rundy bazowe z samą czołówką ograniczają, kogo da się porównać
@@ -1198,7 +1205,7 @@ function psRenderRecords() {
     ['↗ Największy awans w rundzie', best(climbList, hi), function(t) { return '▲' + t[0].v; }, function(x) { return x.r; }],
     ['👑 Najwięcej rund na prowadzeniu', best(leadList, hi), function(t) { return t[0].v + ' ' + (t[0].v === 1 ? 'runda' : t[0].v % 10 >= 2 && t[0].v % 10 <= 4 && (t[0].v % 100 < 10 || t[0].v % 100 >= 20) ? 'rundy' : 'rund'); }, null],
     ['🔟 Najwięcej rund w TOP 10', best(top10List, hi), function(t) { return t[0].v + ' z ' + n; }, null],
-    ['🥇 Najwięcej wygranych rund', winRounds >= 3 ? best(winList, hi) : [], function(t) { return t[0].v + ' z ' + winRounds; }, null],
+    ['🥇 Najwięcej wygranych rund (z ' + winRounds + ' rund z pełnymi danymi)', winRounds >= 3 ? best(winList, hi) : [], function(t) { var v = t[0].v; return v + ' ' + (v === 1 ? 'wygrana' : v % 10 >= 2 && v % 10 <= 4 && (v % 100 < 10 || v % 100 >= 20) ? 'wygrane' : 'wygranych'); }, null],
     ['Ø Najwyższa średnia na rundę' + (spanTxt ? ' (' + spanTxt + ')' : ''), best(avgList, hi), function(t) { return t[0].v.toFixed(1).replace('.', ',') + ' pkt'; }, null],
     ['≈ Najrówniej punktujący' + (spanTxt ? ' (' + spanTxt + ')' : ''), best(steadyList.filter(function(x) { return x.avg >= med; }), lo), function(t) { return '±' + t[0].v.toFixed(1).replace('.', ','); }, function(x) { return 'śr. ' + x.avg.toFixed(1).replace('.', ',') + ' pkt'; }]
   ];
